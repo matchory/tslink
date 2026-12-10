@@ -76,7 +76,12 @@
         "version (TestLocalAPIClientMatchesBundledTailscale), and a new Tailscale can need",
         "a newer Go, the golang image and the go directive. Updated apart, each fails.",
       ],
-      matchPackageNames: ["tailscale/tailscale", "tailscale.com", "golang", "go"],
+      matchPackageNames: [
+        "tailscale/tailscale",
+        "tailscale.com",
+        "golang",
+        "go",
+      ],
       groupName: "Tailscale and Go",
       groupSlug: "tailscale-go",
     },

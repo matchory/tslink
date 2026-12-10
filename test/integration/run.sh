@@ -684,8 +684,11 @@ plant_canaries() {
 		>>"$WORK/canary.json"
 	sudo cp "$WORK/canary.json" "$DATA/status/e2ecanary000.json"
 	mkdir -p "$WORK/canary"
-	cp "$(command -v sleep)" "$WORK/canary/tailscaled"
-	sudo env TSLINK_E2E_CANARY="$canary_key" "$WORK/canary/tailscaled" 600 &
+	# A copy of bash, not of sleep: uutils' sleep, as Ubuntu 26.04 ships it, is
+	# a multicall binary that refuses to run under any other name.
+	cp "$(command -v bash)" "$WORK/canary/tailscaled"
+	sudo env TSLINK_E2E_CANARY="$canary_key" "$WORK/canary/tailscaled" \
+		-c 'for _ in $(seq 600); do sleep 1; done' &
 	canary_pid=$!
 	printf '%s' "$canary_key" | docker exec -i e2e-client sh -c 'cat >/tmp/e2e-canary'
 }

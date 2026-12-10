@@ -42,7 +42,12 @@ jobs:
       # code scanning tracks them. The version is pinned in go.mod's tool block.
       - name: Run govulncheck
         id: govulncheck
-        run: go tool govulncheck -format sarif ./... > govulncheck.sarif
+        # govulncheck repeats identical call stacks in a result, which the SARIF
+        # schema forbids (uniqueItems) and upload-sarif rejects, so drop them.
+        run: |
+          go tool govulncheck -format sarif ./... > raw.sarif
+          jq '.runs[].results[] |= (if .stacks then .stacks |= unique else . end)' \
+            raw.sarif > govulncheck.sarif
 
       # Pull requests from forks get no security-events permission
       - name: Upload findings

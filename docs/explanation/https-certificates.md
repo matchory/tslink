@@ -13,10 +13,10 @@ are shared. This page explains how tslink shares them, and what's left for you t
 
 ## Why each served name gets a certificate
 
-Tailscale gets a Let's Encrypt certificate for every name it serves HTTP on. Since Tailscale 1.100, that includes
-plain HTTP, which is a Tailscale bug: [tailscale/tailscale#21693](https://github.com/tailscale/tailscale/issues/21693).
-The fix, [tailscale/tailscale#21736](https://github.com/tailscale/tailscale/pull/21736), isn't in Tailscale 1.104.4
-or earlier. `tslink version` shows which Tailscale your plugin bundles.
+Tailscale gets a Let's Encrypt certificate for every name it serves HTTPS on. Tailscale 1.100 to 1.104 also got one
+for names served only over plain HTTP, a Tailscale bug
+([tailscale/tailscale#21693](https://github.com/tailscale/tailscale/issues/21693)) fixed in Tailscale 1.106. tslink
+0.3.6 and earlier bundle such a version; `tslink version` shows which Tailscale your plugin bundles.
 
 ## Rate limits
 
@@ -41,8 +41,8 @@ when you rename a stack. Each such move counts against the limit of 5 per name a
 After an upgrade from a version without these directories, a stack takes over a valid certificate for its Service
 from `certs/` instead of getting a new one.
 
-tslink coordinates the backends only for a Service that serves HTTPS. If a Service serves only plain HTTP, backends
-that start at the same time can each get a certificate.
+tslink coordinates the backends only for a Service that serves HTTPS: a Service that serves only plain HTTP gets no
+certificate.
 
 ## Names of containers
 

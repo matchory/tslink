@@ -10,7 +10,8 @@
 //   - minor + patch updates are grouped per manager; npm splits them into
 //     production and development, so a runtime bump is reviewed apart from a
 //     tooling bump
-//   - majors are never grouped: one PR per dependency
+//   - majors are never grouped: one PR per dependency, except Tailscale and Go,
+//     which must move together (see packageRules)
 {
   $schema: "https://docs.renovatebot.com/renovate-schema.json",
   // best-practices pins GitHub Actions and container images by digest.
@@ -65,6 +66,17 @@
       matchUpdateTypes: ["minor", "patch"],
       groupName: "npm development minor and patch",
       groupSlug: "npm-development-minor-patch",
+    },
+    {
+      description: [
+        "Tailscale and Go in one PR, majors included: the bundled Tailscale (the",
+        "tailscale/tailscale image) and its Go module (tailscale.com) must be the same",
+        "version (TestLocalAPIClientMatchesBundledTailscale), and a new Tailscale can need",
+        "a newer Go, the golang image and the go directive. Updated apart, each fails.",
+      ],
+      matchPackageNames: ["tailscale/tailscale", "tailscale.com", "golang", "go"],
+      groupName: "Tailscale and Go",
+      groupSlug: "tailscale-go",
     },
     {
       description: "Keep the go directive in go.mod current, not just the modules",

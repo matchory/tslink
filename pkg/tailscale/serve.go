@@ -425,10 +425,10 @@ func (d *daemon) configureDirectServe() error {
 
 	logger.Infof("Configuring direct machine serve with %d endpoint(s) for %s",
 		len(d.config.Endpoints), d.config.EndpointID)
-	if servesWeb(d.config.Endpoints) {
+	if servesHTTPS(d.config.Endpoints) {
 		logger.Warnf(
-			"Endpoint %s serves HTTP on its own name %s: tailscaled issues a certificate for it, "+
-				"even for plain HTTP, and every new task's name counts against Let's Encrypt's weekly limit for the tailnet",
+			"Endpoint %s serves HTTPS on its own name %s: tailscaled issues a certificate for it, "+
+				"and every new task's name counts against Let's Encrypt's weekly limit for the tailnet",
 			stringid.TruncateID(d.config.EndpointID),
 			d.config.Hostname,
 		)

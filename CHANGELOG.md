@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The plugin image bundles Tailscale v1.106.4 (was v1.104.4), built with Go
+  1.27.5; tslink needs Go 1.27.4 or later.
+
+### Fixed
+
+- A container that serves only plain HTTP no longer gets a Let's Encrypt
+  certificate, which counted against Let's Encrypt's limits: Tailscale 1.106
+  fixes the bug that fetched one
+  ([tailscale/tailscale#21693](https://github.com/tailscale/tailscale/issues/21693)).
+  The warning for a container that serves on its own name now applies to HTTPS
+  only.
+
 ## [0.3.6] - 2026-10-29
 
 ### Changed

@@ -408,8 +408,7 @@ var containerLabels = map[string]func(info *core.ContainerInfo, v string){
 	},
 	// Serve the endpoints on the task's own name too. Defaults to true
 	// without a Service only: with one, it would double what is served, and
-	// every task would get a certificate of its own, even for plain HTTP
-	// (https://github.com/tailscale/tailscale/issues/21693)
+	// every task would get a certificate of its own for HTTPS
 	core.DirectLabel: func(info *core.ContainerInfo, v string) {
 		info.Direct = v != "false" && v != "0" && v != "no"
 	},

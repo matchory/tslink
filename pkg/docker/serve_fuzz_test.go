@@ -6,6 +6,8 @@ import (
 	"testing"
 
 	"tailscale.com/tailcfg"
+
+	"github.com/matchory/tslink/pkg/tailscale"
 )
 
 // FuzzParseServeValue checks that a tslink.serve label yields an endpoint
@@ -17,7 +19,8 @@ func FuzzParseServeValue(f *testing.F) {
 	for _, v := range []string{
 		"https:8080", "http:3000/api", "tcp", "tcp:5432?proxy-protocol=2",
 		"https?accept-app-caps=example.com/cap", "tun", "ftp:21", "http:80?x=y", "",
-		"http:80/a?proxy-protocol=1", "HTTPS:443", "tcp:--bg",
+		"http:80/a?proxy-protocol=1", "HTTPS:443", "tcp:--bg", "https:8443?backend=https",
+		"tcp?backend=https",
 	} {
 		f.Add("443", v)
 	}
@@ -44,6 +47,8 @@ func FuzzParseServeValue(f *testing.F) {
 			t.Fatalf("parseServeValue(%q, %q): proxy-protocol %q", port, value, ep.ProxyProtocol)
 		case ep.AcceptAppCaps != "" && (!l7 || !validAppCaps(ep.AcceptAppCaps)):
 			t.Fatalf("parseServeValue(%q, %q): accept-app-caps %q", port, value, ep.AcceptAppCaps)
+		case ep.Backend != "" && (!l7 || ep.Backend != tailscale.BackendHTTPS):
+			t.Fatalf("parseServeValue(%q, %q): backend %q", port, value, ep.Backend)
 		}
 	})
 }

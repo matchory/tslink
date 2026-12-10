@@ -37,7 +37,13 @@ type ServeEndpoint struct {
 
 	ProxyProtocol string // L4 only - PROXY protocol version sent to the target ("1", "2" or "")
 	AcceptAppCaps string // L7 only - comma-separated app capabilities forwarded to the target
+	Backend       string // L7 only - how to speak to the target: "" for HTTP, BackendHTTPS for TLS
 }
+
+// BackendHTTPS is the ServeEndpoint backend that speaks TLS to the target,
+// without checking its certificate, so tailscaled can use HTTP/2 with it:
+// tailscaled's proxy negotiates HTTP/2 only by ALPN, over TLS.
+const BackendHTTPS = "https"
 
 // applyServeEndpoint sets ep in sc as "tailscale serve" would: as a backend
 // of service, or, if service is empty, for direct serve on the node's own
@@ -69,14 +75,13 @@ func applyServeEndpoint(
 
 	switch ep.Proto {
 	case "http", "https":
-		mount, err := cleanMount(ep.Path)
-		if err != nil {
-			return err
-		}
 		if sc.IsTCPForwardingOnPort(uint16(port), service) {
 			return fmt.Errorf("cannot serve web on %d: already serving TCP", port)
 		}
-		h := &ipn.HTTPHandler{Proxy: "http://" + target, AcceptAppCaps: appCaps(ep.AcceptAppCaps)}
+		h, mount, err := webHandler(ep, target)
+		if err != nil {
+			return err
+		}
 		sc.SetWebHandler(h, name, uint16(port), mount, ep.Proto == "https", mds)
 		return nil
 
@@ -108,6 +113,27 @@ func applyServeEndpoint(
 	default:
 		return fmt.Errorf("unsupported protocol: %s", ep.Proto)
 	}
+}
+
+// webHandler returns the handler that proxies an L7 endpoint to target, and
+// its mount point. With BackendHTTPS it speaks tailscaled's "https+insecure",
+// TLS without certificate checks: the target is the container's own loopback.
+func webHandler(ep ServeEndpoint, target string) (*ipn.HTTPHandler, string, error) {
+	mount, err := cleanMount(ep.Path)
+	if err != nil {
+		return nil, "", err
+	}
+	var scheme string
+	switch ep.Backend {
+	case "":
+		scheme = "http://"
+	case BackendHTTPS:
+		scheme = "https+insecure://"
+	default:
+		return nil, "", fmt.Errorf("unsupported backend: %s", ep.Backend)
+	}
+	h := &ipn.HTTPHandler{Proxy: scheme + target, AcceptAppCaps: appCaps(ep.AcceptAppCaps)}
+	return h, mount, nil
 }
 
 // cleanMount returns the mount point of an L7 endpoint's path, as "tailscale

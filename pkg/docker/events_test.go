@@ -157,6 +157,50 @@ func TestParseServeValueAcceptAppCaps(t *testing.T) {
 	}
 }
 
+func TestParseServeValueBackend(t *testing.T) {
+	tests := []struct {
+		port, value string
+		want        *tailscale.ServeEndpoint
+	}{
+		{
+			"443",
+			"https:8443?backend=https",
+			&tailscale.ServeEndpoint{Proto: "https", Port: "443", Target: "8443", Backend: "https"},
+		},
+		{
+			"80",
+			"http?backend=https",
+			&tailscale.ServeEndpoint{Proto: "http", Port: "80", Target: "80", Backend: "https"},
+		},
+		{
+			"443",
+			"https:8443/api?accept-app-caps=example.com/cap/a&backend=https",
+			&tailscale.ServeEndpoint{
+				Proto:         "https",
+				Port:          "443",
+				Target:        "8443",
+				Path:          "/api",
+				AcceptAppCaps: "example.com/cap/a",
+				Backend:       "https",
+			},
+		},
+		{"443", "https:8443?backend=http", nil},
+		{"443", "https:8443?backend=HTTPS", nil},
+		{"443", "https:8443?backend=", nil},
+		{"443", "https:8443?backend", nil},
+		{"5432", "tcp:5432?backend=https", nil}, // HTTP only
+		{"443", "tls-terminated-tcp:8443?backend=https", nil},
+		{"0", "tun?backend=https", nil},
+		{"5432", "tcp:5432?proxy-protocol=2&backend=https", nil},
+	}
+	for _, tt := range tests {
+		got := parseServeValue("web", core.ServeLabelPrefix+tt.port, tt.port, tt.value)
+		if (got == nil) != (tt.want == nil) || (got != nil && *got != *tt.want) {
+			t.Errorf("parseServeValue(%q, %q) = %+v, want %+v", tt.port, tt.value, got, tt.want)
+		}
+	}
+}
+
 func TestParseContainerInfoDirect(t *testing.T) {
 	tests := []struct {
 		name   string

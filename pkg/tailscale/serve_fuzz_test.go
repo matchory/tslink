@@ -12,7 +12,7 @@ import (
 var (
 	// proxyTarget matches the only target of a web handler: a port on the
 	// container's loopback.
-	proxyTarget = regexp.MustCompile(`^http://127\.0\.0\.1:[0-9]+$`)
+	proxyTarget = regexp.MustCompile(`^(http|https\+insecure)://127\.0\.0\.1:[0-9]+$`)
 	// tcpTarget matches the only target of TCP forwarding.
 	tcpTarget = regexp.MustCompile(`^127\.0\.0\.1:[0-9]+$`)
 )
@@ -23,16 +23,20 @@ var (
 //
 // Guards: G3
 func FuzzServeConfig(f *testing.F) {
-	f.Add("https", "443", "8080", "/api", "", "", "")
-	f.Add("tcp", "5432", "5432", "", "2", "", "svc:db")
-	f.Add("tun", "0", "0", "", "", "", "svc:x")
-	f.Add("http", "80", "80", "", "", "example.com/cap", "svc:a --bg")
-	f.Add("http", "80", "+80", "/x y", "", "", "")
-	f.Add("http", "80", "80", "/../../x", "", "", "")
-	f.Fuzz(func(t *testing.T, proto, port, target, path, proxyProtocol, appCaps, service string) {
+	f.Add("https", "443", "8080", "/api", "", "", "", "")
+	f.Add("tcp", "5432", "5432", "", "2", "", "", "svc:db")
+	f.Add("tun", "0", "0", "", "", "", "", "svc:x")
+	f.Add("http", "80", "80", "", "", "example.com/cap", "", "svc:a --bg")
+	f.Add("http", "80", "+80", "/x y", "", "", "", "")
+	f.Add("http", "80", "80", "/../../x", "", "", "", "")
+	f.Add("https", "443", "8443", "", "", "", "https", "svc:web")
+	f.Add("https", "443", "8443", "", "", "", "https://evil:1/", "")
+	f.Fuzz(func(t *testing.T, proto, port, target, path, proxyProtocol, appCaps, backend,
+		service string,
+	) {
 		ep := ServeEndpoint{
 			Proto: proto, Port: port, Target: target, Path: path,
-			ProxyProtocol: proxyProtocol, AcceptAppCaps: appCaps,
+			ProxyProtocol: proxyProtocol, AcceptAppCaps: appCaps, Backend: backend,
 		}
 		const host, mds = "node.example.ts.net", "example.ts.net"
 		svc := tailcfg.ServiceName(service)

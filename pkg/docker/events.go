@@ -605,6 +605,8 @@ func sortEndpoints(endpoints []tailscale.ServeEndpoint) []tailscale.ServeEndpoin
 //     caller's tailnet address in a PROXY protocol header
 //   - accept-app-caps=<cap>[,<cap>], for http and https: forward the caller's
 //     grants of these app capabilities in the Tailscale-App-Capabilities header
+//   - backend=https, for http and https: speak TLS to the target, so
+//     tailscaled can use HTTP/2 with it
 //
 // Examples:
 //   - "https:8080"      → proto=https, target=8080
@@ -700,6 +702,14 @@ func optionsFitProtocol(containerName, label string, endpoint *tailscale.ServeEn
 			endpoint.Proto,
 		)
 		return false
+	case endpoint.Backend != "" && !l7:
+		logger.Warnf(
+			"Container %s: %s: ignoring endpoint: backend needs http or https, not %s",
+			containerName,
+			label,
+			endpoint.Proto,
+		)
+		return false
 	}
 	return true
 }
@@ -718,9 +728,12 @@ func parseServeOptions(
 			endpoint.ProxyProtocol = v
 		case key == "accept-app-caps" && validAppCaps(v):
 			endpoint.AcceptAppCaps = v
+		case key == "backend" && v == tailscale.BackendHTTPS:
+			endpoint.Backend = v
 		default:
 			logger.Warnf("Container %s: %s: ignoring endpoint with invalid option %q "+
-				"(want proxy-protocol=1|2 or accept-app-caps=<domain>/<name>[,...])",
+				"(want proxy-protocol=1|2, accept-app-caps=<domain>/<name>[,...] "+
+				"or backend=https)",
 				containerName, label, opt)
 			return false
 		}

@@ -49,3 +49,7 @@ jobs:
           VALIDATE_JSON_PRETTIER: false
           VALIDATE_YAML_PRETTIER: false
           VALIDATE_GIT_COMMITLINT: false
+          # Super-linter's bundled renovate-config-validator predates Renovate 45
+          # and rejects dependencyDashboard.title. The Renovate app validates
+          # renovate.json5 itself.
+          VALIDATE_RENOVATE: false

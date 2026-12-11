@@ -82,7 +82,7 @@ A serve rule has this form:
 A rule with an unknown protocol or an invalid option is ignored, with a warning.
 
 > [!NOTE]
-> Tailscale gets a Let's Encrypt certificate for every name it serves HTTP on, plain HTTP included. See
+> Tailscale gets a Let's Encrypt certificate for every name it serves HTTPS on. See
 > [HTTPS certificates](../explanation/https-certificates.md).
 
 ### Layer 3 forwarding

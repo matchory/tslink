@@ -39,7 +39,6 @@ const (
 	acmeAccountKeyFile = "acme-account.key.pem" // tailscaled's name for its ACME account key
 	certLeaseRefresh   = 15 * time.Second
 	certLeaseStale     = 2 * time.Minute // tailscaled gives up on an issuance after 2 minutes
-	protoHTTP          = "http"
 	protoHTTPS         = "https"
 )
 
@@ -432,17 +431,6 @@ func (b *serviceBackend) configureServiceWithCert(dir, domain string) error {
 func servesHTTPS(endpoints []ServeEndpoint) bool {
 	for _, ep := range endpoints {
 		if ep.Proto == protoHTTPS {
-			return true
-		}
-	}
-	return false
-}
-
-// servesWeb reports whether any endpoint is served over HTTP or HTTPS, for
-// which tailscaled fetches a certificate either way.
-func servesWeb(endpoints []ServeEndpoint) bool {
-	for _, ep := range endpoints {
-		if ep.Proto == protoHTTP || ep.Proto == protoHTTPS {
 			return true
 		}
 	}

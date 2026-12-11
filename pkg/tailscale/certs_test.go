@@ -500,17 +500,6 @@ func TestServesHTTPS(t *testing.T) {
 	}
 }
 
-func TestServesWeb(t *testing.T) {
-	if servesWeb([]ServeEndpoint{{Proto: "tcp"}}) {
-		t.Error("servesWeb = true for TCP only")
-	}
-	for _, proto := range []string{"http", "https"} {
-		if !servesWeb([]ServeEndpoint{{Proto: "tcp"}, {Proto: proto}}) {
-			t.Errorf("servesWeb = false with an %s endpoint", proto)
-		}
-	}
-}
-
 // The certificate is requested through the LocalAPI, which leaves it in
 // tailscaled's certificate directory, until it is there.
 func TestRequestCertUsesLocalAPI(t *testing.T) {

@@ -130,11 +130,11 @@ node that had any removed, or could not have them removed (a drain stopping it i
 Service host (`NeedsDrain`), and waits for control to fetch the removal.
 
 **Binaries**: the plugin image ships a pinned Tailscale (from the `tailscale/tailscale` stage of the Dockerfile, which
-Dependabot updates), and tslink runs only these binaries: it downloads nothing at runtime and ignores the old
+Renovate updates), and tslink runs only these binaries: it downloads nothing at runtime and ignores the old
 `TS_VERSION`/`TS_PATH` settings with a warning. tailscaled's output goes to a rotated `tailscaled.log`, read by
 `drainLines`, which never stops reading: tailscaled blocks on a full pipe. tslink talks to tailscaled through its
 LocalAPI (`tailscale.com/client/local`, `daemon.lc`), whose module must be the bundled Tailscale's version:
-`TestLocalAPIClientMatchesBundledTailscale` fails until Dependabot's Dockerfile and Go module updates agree. tslink
+`TestLocalAPIClientMatchesBundledTailscale` fails unless both agree, so Renovate updates them, and Go, in one PR. tslink
 runs no `tailscale` CLI: serve configs are built with `ipn.ServeConfig`'s helpers, as the CLI builds them
 (`applyServeEndpoint`), and set with the version they were read at; advertising and draining edit the prefs'
 `AdvertiseServices`. The image still ships the CLI for debugging.
@@ -304,22 +304,24 @@ return fmt.Errorf("failed to create endpoint: %w", err)
   results become annotations and a job summary (JUnit from `gotestsum`); coverage of all runs is merged with
   `go tool covdata` into the job summary and a `coverage` artifact, with no threshold.
 - `govulncheck.yml`: govulncheck findings as SARIF in code scanning, on pushes, PRs and weekly. `gotestsum` and
-  `govulncheck` are pinned in the `tool` block of `go.mod` (`go tool ...`), so Dependabot updates them.
+  `govulncheck` are pinned in the `tool` block of `go.mod` (`go tool ...`), so Renovate updates them.
 - `linter.yml`: super-linter for everything except Go (Markdown, YAML, shell, Dockerfile). Configs are in
   `.github/linters/`.
 - `e2e.yml`: `test/integration/run.sh`, the end-to-end test. It builds the plugin, installs it as `tslink` and runs
   containers against a headscale control server on the runner (`TSLINK_LOGIN_SERVER`), so it needs no Tailscale
   account: tailnet reachability, an ACL refusal, identity across a plugin restart, and removal of an ephemeral node.
   Tailscale Services are not covered: headscale does not support them. The headscale and Alpine images are pinned
-  by digest in `run.sh`, which Dependabot does not update. It replaces the host's `tslink` plugin; run it locally only
-  on a disposable Linux machine.
+  by tag and digest in `run.sh`, which Renovate updates together (a custom manager in `renovate.json5`). It
+  replaces the host's `tslink` plugin; run it locally only on a disposable Linux machine.
 - `fuzz.yml`: each fuzz target for 10 minutes, weekly and on manual dispatch; a failing input is uploaded as an
   artifact.
 - `codeql-analysis.yml`: CodeQL for Go and the workflows.
 - `release.yml`: a push to `main` publishes `ghcr.io/matchory/tslink:main-<arch>`; a `vX.Y.Z` tag publishes
   `vX.Y.Z-<arch>` and `latest-<arch>` and creates a GitHub release. Docker plugins have no multi-arch manifests, so
   each architecture is built on a native runner and pushed under its own tag.
-- Dependencies are updated by Dependabot (`.github/dependabot.yml`): Actions, Go modules and the Dockerfile base images.
+- Dependencies are updated by Renovate only (`renovate.json5`, Mend's hosted app): Actions, Go modules, npm, the
+  Dockerfile base images and the images pinned in shell scripts. Dependabot alerts stay on, since Renovate reads them
+  for its security PRs; Dependabot's own security updates should be off, or each fix gets a second PR.
 
 `test/cluster` runs `regress.sh` against any Swarm of three or more nodes reached over SSH and a real tailnet
 (`provision.sh` can optionally build one on Hetzner Cloud); see `test/cluster/README.md`.

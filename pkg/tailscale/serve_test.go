@@ -115,6 +115,12 @@ func TestApplyServeEndpoint(t *testing.T) {
 				`"AcceptAppCaps":["example.com/cap/a","example.com/cap/b"]}}}}}`,
 		},
 		{
+			name: "direct https with https backend",
+			ep:   ServeEndpoint{Proto: "https", Port: "443", Target: "8443", Backend: BackendHTTPS},
+			want: `{"TCP":{"443":{"HTTPS":true}},"Web":{"node.example.ts.net:443":` +
+				`{"Handlers":{"/":{"Proxy":"https+insecure://127.0.0.1:8443"}}}}}`,
+		},
+		{
 			name: "direct tcp with proxy protocol",
 			ep:   ServeEndpoint{Proto: "tcp", Port: "5432", Target: "5432", ProxyProtocol: "2"},
 			want: `{"TCP":{"5432":{"TCPForward":"127.0.0.1:5432","ProxyProtocol":2}}}`,
@@ -138,6 +144,30 @@ func TestApplyServeEndpoint(t *testing.T) {
 			ep:      ServeEndpoint{Proto: "https", Port: "443", Target: "8080"},
 			want: `{"Services":{"svc:web":{"TCP":{"443":{"HTTPS":true}},` +
 				`"Web":{"web.example.ts.net:443":{"Handlers":{"/":{"Proxy":"http://127.0.0.1:8080"}}}}}}}`,
+		},
+		{
+			name:    "service https with https backend, path and app capabilities",
+			service: svc,
+			ep: ServeEndpoint{
+				Proto: "https", Port: "443", Target: "8443", Path: "/api",
+				AcceptAppCaps: "example.com/cap/a", Backend: BackendHTTPS,
+			},
+			want: `{"Services":{"svc:web":{"TCP":{"443":{"HTTPS":true}},` +
+				`"Web":{"web.example.ts.net:443":{"Handlers":{"/api":` +
+				`{"Proxy":"https+insecure://127.0.0.1:8443","AcceptAppCaps":["example.com/cap/a"]}}}}}}}`,
+		},
+		{
+			name:    "service http with https backend",
+			service: svc,
+			ep: ServeEndpoint{
+				Proto:   "http",
+				Port:    "80",
+				Target:  "8443",
+				Backend: BackendHTTPS,
+			},
+			want: `{"Services":{"svc:web":{"TCP":{"80":{"HTTP":true}},` +
+				`"Web":{"web.example.ts.net:80":{"Handlers":{"/":` +
+				`{"Proxy":"https+insecure://127.0.0.1:8443"}}}}}}}`,
 		},
 		{
 			name:    "service tcp with proxy protocol",
@@ -199,6 +229,11 @@ func TestApplyServeEndpoint(t *testing.T) {
 			name:    "unclean path",
 			ep:      ServeEndpoint{Proto: "https", Port: "443", Target: "8080", Path: "/a/../b"},
 			wantErr: `invalid mount point "/a/../b"`,
+		},
+		{
+			name:    "unsupported backend",
+			ep:      ServeEndpoint{Proto: "https", Port: "443", Target: "8443", Backend: "h2c"},
+			wantErr: "unsupported backend: h2c",
 		},
 		{
 			name:    "unsupported protocol",

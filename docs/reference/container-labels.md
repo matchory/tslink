@@ -102,8 +102,18 @@ through firewall rules in the container; tslink adds none.
 | --- | --- | --- |
 | `proxy-protocol=1` or `proxy-protocol=2` | `tcp`, `tls-terminated-tcp` | Tailscale sends a PROXY protocol header, version 1 or 2, with the caller's tailnet address. Your application has to accept the header. |
 | `accept-app-caps=<cap>[,<cap>]` | `http`, `https` | Tailscale sends the caller's grants for these [app capabilities](https://tailscale.com/kb/1537/grants-app-capabilities) as JSON in the `Tailscale-App-Capabilities` header. Each `<cap>` has the form `<domain>/<name>`. |
+| `backend=https` | `http`, `https` | Tailscale connects to the target over TLS instead of plain HTTP, and doesn't check its certificate. |
 
-For example: `tslink.serve.5432=tcp:5432?proxy-protocol=2`.
+Separate options with `&`. For example: `tslink.serve.5432=tcp:5432?proxy-protocol=2`, or
+`tslink.serve.443=https:8443/api?accept-app-caps=example.com/cap/app&backend=https`.
+
+### HTTPS backends
+
+Tailscale's proxy speaks HTTP/2 to the target only over TLS, where the two agree on it during the handshake.
+Without TLS, it uses HTTP/1.1, except for gRPC requests. With `backend=https`, your application listens with TLS on
+`<target>`, and Tailscale uses HTTP/2 if your application offers it, such as Caddy or FrankenPHP with
+`tls internal`. A self-signed certificate works: Tailscale doesn't check it, since the connection goes to the
+container's own `127.0.0.1` and never leaves it.
 
 ### Caller identity
 

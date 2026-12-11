@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The serve option `backend=https`, for `http` and `https` rules, makes Tailscale
+  connect to the container's port over TLS, without checking its certificate,
+  so it can use HTTP/2 with the application, such as
+  `tslink.serve.443=https:8443?backend=https`. Without it, Tailscale speaks
+  HTTP/1.1 to the container, except for gRPC.
+
 ## [0.3.6] - 2026-10-29
 
 ### Changed

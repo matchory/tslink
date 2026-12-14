@@ -38,15 +38,15 @@
     "yaml": "^2.8.1"
   },
   "devDependencies": {
-    "@astrojs/check": "^0.9.12",
-    "@types/unist": "^3.0.3",
+    "@astrojs/check": "0.9.12",
+    "@types/unist": "3.0.3",
     "github-slugger": "2.0.0",
-    "oxfmt": "^0.75.0",
-    "oxlint": "^1.89.0",
-    "typescript": "^6.0.3",
-    "unified": "^11.0.5",
-    "vfile": "^6.0.3",
-    "vite": "^8.3.5"
+    "oxfmt": "0.75.0",
+    "oxlint": "1.97.0",
+    "typescript": "6.0.3",
+    "unified": "11.0.5",
+    "vfile": "6.0.3",
+    "vite": "8.4.2"
   },
   "packageManager": "pnpm@12.4.2",
   "allowScripts": {

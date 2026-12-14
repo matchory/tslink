@@ -322,6 +322,13 @@ func TestTailscaledCommandHostEndpointsOverridesOperatorSetting(t *testing.T) {
 // It returns what show printed.
 func runSandboxed(t *testing.T, setup, show string) string {
 	t.Helper()
+	return runSandboxedIn(t, "", setup, show)
+}
+
+// runSandboxedIn is runSandboxed with the real nsenter into the network
+// namespace at netns, unless netns is empty.
+func runSandboxedIn(t *testing.T, netns, setup, show string) string {
+	t.Helper()
 	if os.Geteuid() != 0 {
 		t.Skip("needs root for mount namespaces")
 	}
@@ -346,6 +353,11 @@ func runSandboxed(t *testing.T, setup, show string) string {
 		"nsenter":    "#!/bin/sh\nshift 2\nexec \"$@\"\n",
 		"tailscaled": "#!/bin/sh\n" + show + "\n",
 	}
+	if netns != "" {
+		delete(scripts, "nsenter")
+	} else {
+		netns = "/run/netns/x"
+	}
 	for name, script := range scripts {
 		// #nosec G306 -- test script
 		if err := os.WriteFile(filepath.Join(bin, name), []byte(script), 0o700); err != nil {
@@ -354,7 +366,7 @@ func runSandboxed(t *testing.T, setup, show string) string {
 	}
 	d := &daemon{config: DaemonConfig{
 		StateDir:      stateDir,
-		NetNSPath:     "/run/netns/x",
+		NetNSPath:     netns,
 		TailscaledBin: filepath.Join(bin, "tailscaled"),
 	}}
 	d.ctx = t.Context()
@@ -387,6 +399,37 @@ rm "$0/stub"
 grep -q "//deleted /etc/resolv.conf " /proc/self/mountinfo`
 	if out := runSandboxed(t, setup, "cat /etc/resolv.conf"); out != "nameserver 10.0.0.2\n" {
 		t.Errorf("tailscaled saw %q, want its own resolv.conf", out)
+	}
+}
+
+// tailscaled sees the interfaces of the container's network namespace in
+// /sys/class/net, not the plugin's: with more than one TUN queue, wireguard-go
+// counts the queues of tailscale0 there, and tailscaled does not start
+// without them.
+func TestTailscaledCommandSeesContainerSysfs(t *testing.T) {
+	if os.Geteuid() != 0 {
+		t.Skip("needs root for network namespaces")
+	}
+	netns := filepath.Join(t.TempDir(), "netns")
+	if err := os.WriteFile(netns, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	// #nosec G204 -- test command
+	out, err := exec.Command("unshare", "--net="+netns,
+		"ip", "link", "add", "tailscale0", "type", "dummy").CombinedOutput()
+	if err != nil {
+		t.Fatalf("creating the network namespace: %v: %s", err, out)
+	}
+	t.Cleanup(func() {
+		if out, err := exec.Command("umount", netns).CombinedOutput(); err != nil {
+			t.Errorf("umount %s: %v: %s", netns, err, out)
+		}
+	})
+	if out := runSandboxedIn(t, netns, "", "ls /sys/class/net"); out != "lo\ntailscale0\n" {
+		t.Errorf(
+			"tailscaled sees %q in /sys/class/net, want the container's lo and tailscale0",
+			out,
+		)
 	}
 }
 

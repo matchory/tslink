@@ -316,15 +316,39 @@ func TestTailscaledCommandHostEndpointsOverridesOperatorSetting(t *testing.T) {
 }
 
 // runSandboxed runs tailscaled's command as root in a mount namespace of the
-// test's own, with nsenter replaced by a script and tailscaled by show, after
-// setup prepares the namespace. /etc and /run are scratch directories there;
-// $STATE is the daemon's state directory.
+// test's own, for a network namespace of its own, with tailscaled replaced by
+// show, after setup prepares the mount namespace. /etc and /run are scratch
+// directories there; $STATE is the daemon's state directory.
 // It returns what show printed.
 func runSandboxed(t *testing.T, setup, show string) string {
 	t.Helper()
+	return runSandboxedIn(t, newNetNS(t), setup, show)
+}
+
+// newNetNS returns the path of a new network namespace, as a container's.
+func newNetNS(t *testing.T) string {
+	t.Helper()
 	if os.Geteuid() != 0 {
-		t.Skip("needs root for mount namespaces")
+		t.Skip("needs root for namespaces")
 	}
+	netns := filepath.Join(t.TempDir(), "netns")
+	if err := os.WriteFile(netns, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if out, err := exec.Command("unshare", "--net="+netns, "true").CombinedOutput(); err != nil {
+		t.Fatalf("creating a network namespace: %v: %s", err, out)
+	}
+	t.Cleanup(func() {
+		if out, err := exec.Command("umount", netns).CombinedOutput(); err != nil {
+			t.Errorf("umount %s: %v: %s", netns, err, out)
+		}
+	})
+	return netns
+}
+
+// runSandboxedIn is runSandboxed for the network namespace at netns.
+func runSandboxedIn(t *testing.T, netns, setup, show string) string {
+	t.Helper()
 	dir := t.TempDir()
 	host := filepath.Join(dir, "host-resolv.conf")
 	if err := os.WriteFile(host, []byte("nameserver 10.0.0.2\n"), 0o644); err != nil {
@@ -341,21 +365,15 @@ func runSandboxed(t *testing.T, setup, show string) string {
 			t.Fatal(err)
 		}
 	}
-	scripts := map[string]string{
-		// nsenter --net=NETNS -- PROGRAM ARGS...
-		"nsenter":    "#!/bin/sh\nshift 2\nexec \"$@\"\n",
-		"tailscaled": "#!/bin/sh\n" + show + "\n",
-	}
-	for name, script := range scripts {
-		// #nosec G306 -- test script
-		if err := os.WriteFile(filepath.Join(bin, name), []byte(script), 0o700); err != nil {
-			t.Fatal(err)
-		}
+	tailscaled := filepath.Join(bin, "tailscaled")
+	// #nosec G306 -- test script
+	if err := os.WriteFile(tailscaled, []byte("#!/bin/sh\n"+show+"\n"), 0o700); err != nil {
+		t.Fatal(err)
 	}
 	d := &daemon{config: DaemonConfig{
 		StateDir:      stateDir,
-		NetNSPath:     "/run/netns/x",
-		TailscaledBin: filepath.Join(bin, "tailscaled"),
+		NetNSPath:     netns,
+		TailscaledBin: tailscaled,
 	}}
 	d.ctx = t.Context()
 	cmd := d.tailscaledCommand(nil)
@@ -387,6 +405,26 @@ rm "$0/stub"
 grep -q "//deleted /etc/resolv.conf " /proc/self/mountinfo`
 	if out := runSandboxed(t, setup, "cat /etc/resolv.conf"); out != "nameserver 10.0.0.2\n" {
 		t.Errorf("tailscaled saw %q, want its own resolv.conf", out)
+	}
+}
+
+// tailscaled sees the interfaces of the container's network namespace in
+// /sys/class/net, not the plugin's: with more than one TUN queue, wireguard-go
+// counts the queues of tailscale0 there, and tailscaled does not start
+// without them.
+func TestTailscaledCommandSeesContainerSysfs(t *testing.T) {
+	netns := newNetNS(t)
+	// #nosec G204 -- test command
+	out, err := exec.Command("nsenter", "--net="+netns,
+		"ip", "link", "add", "tailscale0", "type", "dummy").CombinedOutput()
+	if err != nil {
+		t.Fatalf("adding tailscale0: %v: %s", err, out)
+	}
+	if out := runSandboxedIn(t, netns, "", "ls /sys/class/net"); out != "lo\ntailscale0\n" {
+		t.Errorf(
+			"tailscaled sees %q in /sys/class/net, want the container's lo and tailscale0",
+			out,
+		)
 	}
 }
 

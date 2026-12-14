@@ -106,6 +106,10 @@ func (d *daemon) tailscaledCommand(args []string) *exec.Cmd {
 	// Nor if it can store Taildrop files: a peer the control server lets
 	// send files, or an untagged node's own container, could fill the host's
 	// disk with them, and they serve no container.
+	// Its /sys is a sysfs mounted in the container's network namespace, so
+	// /sys/class/net lists the container's interfaces: with more than one
+	// TUN queue, wireguard-go counts tailscale0's queues there, and
+	// tailscaled does not start without them.
 	unshareArgs := []string{
 		"--mount",
 		"--propagation",
@@ -125,7 +129,10 @@ done
 unset DBUS_SYSTEM_BUS_ADDRESS
 mount -t tmpfs -o ro,size=4k,mode=0500 tmpfs "$3" ||
 	{ echo "tslink: cannot keep Taildrop files off the host" >&2; exit 1; }
-netns=$2; shift 3; exec nsenter --net="$netns" -- "$@"`,
+netns=$2; shift 3
+nsenter --net="$netns" -- mount -t sysfs -o ro,nosuid,nodev,noexec sysfs /sys ||
+	{ echo "tslink: cannot mount the container's sysfs for tailscaled" >&2; exit 1; }
+exec nsenter --net="$netns" -- "$@"`,
 		resolvConf,
 		backup,
 		d.config.NetNSPath,

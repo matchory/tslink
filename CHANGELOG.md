@@ -7,10 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.7] - 2026-12-14
+
 ### Changed
 
 - The plugin image bundles Tailscale v1.106.4 (was v1.104.4), built with Go
   1.27.5; tslink needs Go 1.27.4 or later.
+- tailscaled sees the container's interfaces in `/sys`, a read-only sysfs
+  mounted in the container's network namespace: Tailscale 1.106 opens up to 16
+  TUN queues, one per CPU, and counts them there.
 
 ### Fixed
 
@@ -755,7 +760,8 @@ features were tested on three- and five-node swarms; see
   index its `tailscale0` has in the container: often the host's primary
   interface. tailscaled does not start if the bus cannot be hidden.
 
-[Unreleased]: https://github.com/matchory/tslink/compare/v0.3.6...HEAD
+[Unreleased]: https://github.com/matchory/tslink/compare/v0.3.7...HEAD
+[0.3.7]: https://github.com/matchory/tslink/compare/v0.3.6...v0.3.7
 [0.3.6]: https://github.com/matchory/tslink/compare/v0.3.5...v0.3.6
 [0.3.5]: https://github.com/matchory/tslink/compare/v0.3.4...v0.3.5
 [0.3.4]: https://github.com/matchory/tslink/compare/v0.3.3...v0.3.4

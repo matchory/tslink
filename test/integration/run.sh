@@ -335,7 +335,7 @@ resolves e2e-resolver || fail "e2e-resolver cannot resolve $PROBE_NAME"
 log "tailscaled does not reach the host's system bus"
 # Through it, tailscaled would configure the host's systemd-resolved with the
 # control server's DNS settings. It pings resolved as it starts.
-if sudo grep -l "resolved-ping=yes" "$DATA"/by-hostname/*/tailscaled.log; then
+if sudo grep -al "resolved-ping=yes" "$DATA"/by-hostname/*/tailscaled.log; then
 	fail "tailscaled reached the host's systemd-resolved"
 fi
 
@@ -357,9 +357,9 @@ case "$HOST_IP" in
 	# tailscaled logs its endpoints as it finds them; explicitconf is the type
 	# of those from TS_DEBUG_PRETENDPOINT. A Tailscale update that drops the
 	# variable fails here.
-	retry 60 sudo grep -q "explicitconf" "$DATA/by-hostname/e2e-server/tailscaled.log" ||
+	retry 60 sudo grep -aq "explicitconf" "$DATA/by-hostname/e2e-server/tailscaled.log" ||
 		fail "e2e-server's tailscaled advertises no host endpoint"
-	sudo grep "endpoints changed" "$DATA/by-hostname/e2e-server/tailscaled.log" | tail -n 1 | grep -q "$HOST_IP:" ||
+	sudo grep -a "endpoints changed" "$DATA/by-hostname/e2e-server/tailscaled.log" | tail -n 1 | grep -q "$HOST_IP:" ||
 		fail "e2e-server's tailscaled does not advertise $HOST_IP"
 	;;
 *) echo "host address $HOST_IP is not private: no host endpoint to check" ;;
@@ -574,7 +574,7 @@ done
 log "A container cannot store Taildrop files on the host"
 # The sink's node is untagged, so its own container may send it files. They
 # would land in its state directory on the host: tailscaled must refuse them.
-api=$(sudo grep -o "peerapi: serving on http://$sink_ip:[0-9]*" "$DATA/by-hostname/e2e-sink/tailscaled.log" |
+api=$(sudo grep -ao "peerapi: serving on http://$sink_ip:[0-9]*" "$DATA/by-hostname/e2e-sink/tailscaled.log" |
 	tail -n 1 | sed 's/.*on //')
 [ -n "$api" ] || fail "no peerapi address for the sink in its tailscaled.log"
 # peer_status METHOD PATH: the HTTP status of the sink's own peerapi

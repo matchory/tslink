@@ -1,5 +1,5 @@
 # Build stage
-FROM golang:1.27-alpine@sha256:cf2fc05a29c7c40e7e14c6528ed5ca016d2b82daa1104c8004d9679589c7ed4d AS builder
+FROM golang:1.27-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS builder
 
 RUN apk add --no-cache git
 
@@ -36,7 +36,7 @@ RUN set -e; \
 FROM tailscale/tailscale:v1.106.4@sha256:f35eb2bb8142b452a8f3bd04b163406200c3a28cb11437b539efdec9bad23a9c AS tailscale
 
 # Tailscale's license, taken from the source of the version bundled above
-FROM golang:1.27-alpine@sha256:cf2fc05a29c7c40e7e14c6528ed5ca016d2b82daa1104c8004d9679589c7ed4d AS tailscale-licenses
+FROM golang:1.27-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS tailscale-licenses
 SHELL ["/bin/ash", "-o", "pipefail", "-c"]
 COPY --from=tailscale /usr/local/bin/tailscale /tmp/tailscale
 RUN set -e; \

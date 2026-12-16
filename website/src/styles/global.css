@@ -393,6 +393,10 @@
 
     /* region Tables */
 
+    .table-scroll {
+      @apply my-6 overflow-x-auto -mx-1 px-1;
+    }
+
     table {
       @apply w-full text-sm border-separate border-spacing-0;
     }

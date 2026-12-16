@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.8] - 2026-12-16
+
+### Changed
+
+- The plugin image bundles Tailscale v1.106.5 (was v1.106.4).
+
+### Security
+
+- The plugin is built with Go 1.27.5 (was 1.27.4), which fixes GO-2026-7037,
+  GO-2026-7038, GO-2026-7039, GO-2026-7049, GO-2026-7051 and GO-2026-7052 in
+  `net/http`, `encoding/json` and `mime/multipart`; tslink needs Go 1.27.5 or
+  later.
+- `golang.org/x/net` is updated to v0.65.0 for GO-2026-7051 and GO-2026-7052 in
+  its `http2` and `idna` packages. tslink calls neither vulnerable function.
+
 ## [0.3.7] - 2026-12-14
 
 ### Changed
@@ -760,7 +775,8 @@ features were tested on three- and five-node swarms; see
   index its `tailscale0` has in the container: often the host's primary
   interface. tailscaled does not start if the bus cannot be hidden.
 
-[Unreleased]: https://github.com/matchory/tslink/compare/v0.3.7...HEAD
+[Unreleased]: https://github.com/matchory/tslink/compare/v0.3.8...HEAD
+[0.3.8]: https://github.com/matchory/tslink/compare/v0.3.7...v0.3.8
 [0.3.7]: https://github.com/matchory/tslink/compare/v0.3.6...v0.3.7
 [0.3.6]: https://github.com/matchory/tslink/compare/v0.3.5...v0.3.6
 [0.3.5]: https://github.com/matchory/tslink/compare/v0.3.4...v0.3.5

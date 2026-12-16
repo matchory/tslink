@@ -9,7 +9,7 @@ import { lastModifiedFor } from "@/lib/pages.ts";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import sirv from "sirv";
-import type { Element, ElementContent, Properties } from "hast";
+import type { Element, ElementContent, Properties, Root as HastRoot } from "hast";
 import type { Paragraph, PhrasingContent, Root, RootContent, TableRow } from "mdast";
 import type { AstroIntegration } from "astro";
 import type { VFile } from "vfile";
@@ -323,7 +323,25 @@ const remarkPlugins: RemarkPlugins = [
   remarkStripTitle,
 ];
 
-const rehypePlugins: RehypePlugins = [rehypeMermaid];
+/**
+ * Wraps every table in a container that scrolls sideways, so a wide table
+ * scrolls on its own instead of widening the page, also without JavaScript.
+ */
+function rehypeScrollingTables() {
+  return (tree: HastRoot) => {
+    visit(tree, "element", (node, index, parent) => {
+      if (node.tagName !== "table" || !parent || index === undefined) {
+        return;
+      }
+
+      parent.children[index] = element("div", { className: ["table-scroll"] }, [node]);
+
+      return index + 1;
+    });
+  };
+}
+
+const rehypePlugins: RehypePlugins = [rehypeMermaid, rehypeScrollingTables];
 
 export default defineConfig({
   site: "https://matchory.github.io",
@@ -338,7 +356,14 @@ export default defineConfig({
     // throws rather than losing its `lastmod`, so a new page cannot ship
     // looking as though it never changes. `sitemapRequired` is what turns that
     // throw into a failed build, and has to follow this entry to see its work.
-    sitemap({ serialize: (item) => ({ ...item, lastmod: lastModifiedFor(item.url) }) }),
+    //
+    // The integration lists the home page twice, as the site's root and as its
+    // index route, `/tslink/`; with `trailingSlash: "never"` the canonical URL
+    // is the one without the slash, so the other is left out.
+    sitemap({
+      filter: (page) => !page.endsWith(`${base}/`),
+      serialize: (item) => ({ ...item, lastmod: lastModifiedFor(item.url) }),
+    }),
     sitemapRequired(),
   ],
   vite: {

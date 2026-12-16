@@ -107,18 +107,6 @@ const editUrl = sourcePath ? `${repoUrl}/edit/main/${sourcePath}` : undefined;
 
         document.addEventListener("astro:page-load", () => {
             document
-                .querySelectorAll(".prose table:not([data-initialized])")
-                .forEach((table) => {
-                    table.setAttribute("data-initialized", "");
-
-                    const wrapper = document.createElement("div");
-                    wrapper.className = "my-6 overflow-x-auto -mx-1 px-1";
-
-                    table.parentNode.insertBefore(wrapper, table);
-                    wrapper.appendChild(table);
-                });
-
-            document
                 .querySelectorAll(".prose pre:not([data-initialized])")
                 .forEach((pre) => {
                     pre.setAttribute("data-initialized", "");

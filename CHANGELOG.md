@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.3.8] - 2026-12-16
 
+### Changed
+
+- The plugin image bundles Tailscale v1.106.5 (was v1.106.4).
+
 ### Security
 
 - The plugin is built with Go 1.27.5 (was 1.27.4), which fixes GO-2026-7037,
